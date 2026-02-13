@@ -1,0 +1,21 @@
+
+
+services:
+  xps-to-pdf-converter:
+    build: .
+    ports:
+      - "8001:8000"
+    environment:
+      - CLEANUP_MAX_AGE=3600
+      - CLEANUP_MAX_SIZE=500
+      - CLEANUP_MAX_JOBS=1000
+      - CLEANUP_INTERVAL=900
+    volumes:
+      - ./data:/tmp/conversions
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s

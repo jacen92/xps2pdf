@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XPS to PDF Converter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Arial', sans-serif;
+            background: #2a2a2a;
+            background-image: 
+                radial-gradient(circle at 20% 80%, rgba(255, 140, 0, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(255, 140, 0, 0.05) 0%, transparent 50%),
+                linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #e0e0e0;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #1f1f1f;
+            border: 2px solid #333;
+            border-radius: 8px;
+            box-shadow: 
+                0 10px 30px rgba(0, 0, 0, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #ff6600, #ff8c00, #ff6600);
+            box-shadow: 0 2px 4px rgba(255, 102, 0, 0.3);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a1a1a 0%, #333333 100%);
+            color: #ff8c00;
+            padding: 40px;
+            text-align: center;
+            border-bottom: 2px solid #444;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            background: linear-gradient(135deg, #ff6600, #ff8c00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            color: #999;
+            font-weight: 300;
+            letter-spacing: 1px;
+        }
+
+        .main {
+            padding: 40px;
+        }
+
+        .upload-area {
+            border: 3px dashed #555;
+            border-radius: 8px;
+            padding: 60px 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            margin-bottom: 30px;
+            background: #2a2a2a;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 140, 0, 0.1), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .upload-area:hover {
+            border-color: #ff8c00;
+            background: #333;
+            box-shadow: 0 4px 8px rgba(255, 140, 0, 0.2);
+        }
+
+        .upload-area:hover::before {
+            left: 100%;
+        }
+
+        .upload-area.dragover {
+            border-color: #ff6600;
+            background: #333;
+            transform: scale(1.01);
+            box-shadow: 0 0 20px rgba(255, 102, 0, 0.3);
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            color: #666;
+            margin-bottom: 20px;
+            filter: drop-shadow(2px 2px 4px rgba(0, 0, 0, 0.5));
+        }
+
+        .upload-text {
+            font-size: 1.2rem;
+            color: #ccc;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .upload-hint {
+            font-size: 0.9rem;
+            color: #888;
+            letter-spacing: 0.5px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #ff6600 0%, #ff8c00 100%);
+            color: #fff;
+            border: 2px solid #444;
+            padding: 15px 30px;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            margin: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 
+                0 4px 8px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 
+                0 6px 12px rgba(255, 102, 0, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            background: linear-gradient(135deg, #ff8c00 0%, #ff6600 100%);
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn:active {
+            transform: translateY(0);
+            box-shadow: 
+                0 2px 4px rgba(255, 102, 0, 0.3),
+                inset 0 1px 3px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:disabled {
+            background: linear-gradient(135deg, #666 0%, #777 100%);
+            color: #999;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            border-color: #555;
+        }
+
+        .btn:disabled::before {
+            display: none;
+        }
+
+        .progress-container {
+            display: none;
+            margin: 20px 0;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #333;
+            border: 1px solid #555;
+            border-radius: 2px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6600, #ff8c00);
+            border-radius: 2px;
+            transition: width 0.3s ease;
+            animation: industrial-pulse 2s infinite;
+            box-shadow: 0 0 10px rgba(255, 102, 0, 0.5);
+        }
+
+        @keyframes industrial-pulse {
+            0% { 
+                opacity: 1; 
+                box-shadow: 0 0 10px rgba(255, 102, 0, 0.5);
+            }
+            50% { 
+                opacity: 0.8; 
+                box-shadow: 0 0 15px rgba(255, 140, 0, 0.7);
+            }
+            100% { 
+                opacity: 1; 
+                box-shadow: 0 0 10px rgba(255, 102, 0, 0.5);
+            }
+        }
+
+        .status-message {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: 500;
+            border: 1px solid;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .status-message::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+        }
+
+        .status-success {
+            background: rgba(40, 120, 40, 0.1);
+            color: #90ee90;
+            border-color: #555;
+            box-shadow: 0 2px 4px rgba(0, 100, 0, 0.2);
+        }
+
+        .status-success::before {
+            background: #4CAF50;
+            box-shadow: 0 0 8px rgba(76, 175, 80, 0.5);
+        }
+
+        .status-error {
+            background: rgba(120, 40, 40, 0.1);
+            color: #ff6b6b;
+            border-color: #555;
+            box-shadow: 0 2px 4px rgba(100, 0, 0, 0.2);
+        }
+
+        .status-error::before {
+            background: #f44336;
+            box-shadow: 0 0 8px rgba(244, 67, 54, 0.5);
+        }
+
+        .status-processing {
+            background: rgba(120, 80, 40, 0.1);
+            color: #ffb347;
+            border-color: #555;
+            box-shadow: 0 2px 4px rgba(255, 140, 0, 0.2);
+        }
+
+        .status-processing::before {
+            background: #ff8c00;
+            box-shadow: 0 0 8px rgba(255, 140, 0, 0.5);
+        }
+
+        .download-link {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .file-info {
+            background: #2a2a2a;
+            padding: 15px;
+            border: 1px solid #444;
+            border-radius: 4px;
+            margin: 20px 0;
+            font-size: 0.9rem;
+            color: #ccc;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .file-info strong {
+            color: #ff8c00;
+        }
+
+        .footer {
+            background: #1a1a1a;
+            padding: 20px;
+            text-align: center;
+            color: #888;
+            border-top: 2px solid #333;
+            position: relative;
+        }
+
+        .footer::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #ff6600, #ff8c00, #ff6600);
+            opacity: 0.7;
+        }
+
+        .admin-link {
+            color: #888;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            padding: 4px 8px;
+            border: 1px solid transparent;
+            border-radius: 3px;
+        }
+
+        .admin-link:hover {
+            color: #ff8c00;
+            border-color: #555;
+            box-shadow: 0 2px 4px rgba(255, 140, 0, 0.2);
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #444;
+            border-top: 3px solid #ff8c00;
+            border-radius: 50%;
+            animation: industrial-spin 1s linear infinite;
+            margin-left: 10px;
+            box-shadow: 0 0 10px rgba(255, 140, 0, 0.3);
+        }
+
+        @keyframes industrial-spin {
+            0% { 
+                transform: rotate(0deg); 
+                box-shadow: 0 0 10px rgba(255, 140, 0, 0.3);
+            }
+            50% { 
+                box-shadow: 0 0 15px rgba(255, 102, 0, 0.5);
+            }
+            100% { 
+                transform: rotate(360deg); 
+                box-shadow: 0 0 10px rgba(255, 140, 0, 0.3);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>XPS to PDF Converter</h1>
+            <p>Convert your XPS files to PDF format quickly and easily</p>
+        </div>
+
+        <div class="main">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📄</div>
+                <div class="upload-text">Drop your XPS file here or click to browse</div>
+                <div class="upload-hint">Maximum file size: 50MB • Supported format: .xps</div>
+                <input type="file" id="fileInput" accept=".xps">
+            </div>
+
+            <div class="file-info" id="fileInfo" style="display: none;">
+                <strong>Selected file:</strong> <span id="fileName"></span><br>
+                <strong>File size:</strong> <span id="fileSize"></span>
+            </div>
+
+            <div class="progress-container" id="progressContainer">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <div id="statusMessage"></div>
+
+            <div class="download-link" id="downloadLink"></div>
+
+            <div style="text-align: center; margin-top: 30px;">
+                <button class="btn" id="uploadBtn" onclick="uploadFile()">Convert to PDF</button>
+                <button class="btn" id="resetBtn" onclick="resetUpload()" style="display: none;">Convert Another File</button>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>API Documentation: <a href="/docs" target="_blank" class="admin-link">/docs</a></p>
+            <p><a href="/admin/storage/status" target="_blank" class="admin-link">Admin Panel</a></p>
+            <p style="font-size: 0.8rem; color: #666; margin-top: 10px;">⚙ Industrial XPS to PDF Converter v1.0</p>
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+        let currentJobId = null;
+
+        // File upload area handling
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileSelect(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        function handleFileSelect(file) {
+            if (!file.name.toLowerCase().endsWith('.xps')) {
+                showMessage('Please select a valid XPS file (.xps)', 'error');
+                return;
+            }
+
+            if (file.size > 50 * 1024 * 1024) {
+                showMessage('File size exceeds 50MB limit', 'error');
+                return;
+            }
+
+            selectedFile = file;
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileSize').textContent = formatFileSize(file.size);
+            document.getElementById('fileInfo').style.display = 'block';
+            document.getElementById('uploadBtn').disabled = false;
+            showMessage('File selected. Ready to convert!', 'success');
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        async function uploadFile() {
+            if (!selectedFile) {
+                showMessage('Please select a file first', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            document.getElementById('uploadBtn').disabled = true;
+            document.getElementById('progressContainer').style.display = 'block';
+            document.getElementById('progressFill').style.width = '50%';
+            showMessage('Uploading and converting file...', 'processing');
+
+            try {
+                const response = await fetch('/convert', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    currentJobId = result.job_id;
+                    document.getElementById('progressFill').style.width = '75%';
+                    showMessage('File uploaded. Processing conversion...', 'processing');
+                    
+                    // Poll for job completion
+                    pollJobStatus(result.job_id);
+                } else {
+                    throw new Error(result.detail || 'Upload failed');
+                }
+            } catch (error) {
+                showMessage('Error: ' + error.message, 'error');
+                resetUpload();
+            }
+        }
+
+        async function pollJobStatus(jobId) {
+            try {
+                const response = await fetch(`/status/${jobId}`);
+                const status = await response.json();
+
+                if (status.status === 'completed') {
+                    document.getElementById('progressFill').style.width = '100%';
+                    showMessage('Conversion completed successfully!', 'success');
+                    showDownloadLink(jobId, status.original_filename || 'document.pdf');
+                    document.getElementById('resetBtn').style.display = 'inline-block';
+                } else if (status.status === 'failed') {
+                    throw new Error(status.error_message || 'Conversion failed');
+                } else {
+                    // Still processing, continue polling
+                    setTimeout(() => pollJobStatus(jobId), 2000);
+                }
+            } catch (error) {
+                showMessage('Error: ' + error.message, 'error');
+                resetUpload();
+            }
+        }
+
+        function showDownloadLink(jobId, filename) {
+            const downloadHtml = `
+                <a href="/download/${jobId}" class="btn" download="${filename.replace(/\\.xps$/, '.pdf')}">
+                    Download PDF
+                </a>
+            `;
+            document.getElementById('downloadLink').innerHTML = downloadHtml;
+        }
+
+        function showMessage(message, type) {
+            const statusDiv = document.getElementById('statusMessage');
+            statusDiv.className = `status-message status-${type}`;
+            statusDiv.textContent = message;
+            statusDiv.style.display = 'block';
+        }
+
+        function resetUpload() {
+            selectedFile = null;
+            currentJobId = null;
+            
+            document.getElementById('fileInput').value = '';
+            document.getElementById('fileInfo').style.display = 'none';
+            document.getElementById('progressContainer').style.display = 'none';
+            document.getElementById('progressFill').style.width = '0%';
+            document.getElementById('statusMessage').style.display = 'none';
+            document.getElementById('downloadLink').innerHTML = '';
+            document.getElementById('uploadBtn').disabled = false;
+            document.getElementById('uploadBtn').style.display = 'inline-block';
+            document.getElementById('resetBtn').style.display = 'none';
+        }
+
+        // Initialize
+        document.getElementById('uploadBtn').disabled = true;
+    </script>
+</body>
+</html>
